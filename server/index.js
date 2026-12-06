@@ -20,13 +20,16 @@ const rootDir = path.join(__dirname, '..');
 
 const app = express();
 
-// Behind tunnel/proxy (Cloudflare/ngrok/Render)
+// Behind tunnel/proxy (Cloudflare/Render)
 app.set('trust proxy', 1);
 
+// Shopify embedded app support
 app.use(helmet({
-  contentSecurityPolicy: false, // embedded app / dev admin needs relaxed CSP for simplicity
+  contentSecurityPolicy: false,
   crossOriginEmbedderPolicy: false,
+  xFrameOptions: false,
 }));
+
 app.use(compression());
 app.use(morgan('tiny'));
 app.use(cors({ origin: true, credentials: true }));
@@ -35,7 +38,7 @@ app.use(cookieParser(config.sessionSecret));
 // Webhooks need raw body for HMAC verification
 app.use('/webhooks', express.raw({ type: 'application/json' }), webhookRoutes);
 
-// JSON for rest
+// JSON for REST
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true }));
 
@@ -44,7 +47,7 @@ app.get('/health', (_req, res) => res.json({ ok: true, app: config.appName }));
 
 // Auth routes (Shopify OAuth)
 app.use('/auth', authRoutes);
-app.use('/api/auth', authRoutes); // alias
+app.use('/api/auth', authRoutes);
 
 // Billing
 app.use('/billing', billingRoutes);
@@ -60,27 +63,28 @@ app.use('/dev-admin', express.static(path.join(rootDir, 'dev-admin')));
 const webDist = path.join(rootDir, 'web', 'dist');
 app.use(express.static(webDist));
 
-// Fallback to embedded app (let frontend handle routing)
+// Fallback to embedded app
 app.get('*', (req, res) => {
-  // If request is for an API/webhook path that wasn't matched, 404 JSON
   if (req.path.startsWith('/api') || req.path.startsWith('/webhooks')) {
     return res.status(404).json({ error: 'Not found' });
   }
-  // If dev-admin path
+
   if (req.path.startsWith('/dev-admin')) {
     return res.sendFile(path.join(rootDir, 'dev-admin', 'index.html'));
   }
+
   return res.sendFile(path.join(webDist, 'index.html'), (err) => {
     if (err) {
-      res.status(200).send(`DropAI backend draait. Bouw de frontend met: cd web && npm install && npm run build. Of open /dev-admin`);
+      res.status(200).send('DropAI backend draait. Bouw de frontend met: cd web && npm install && npm run build');
     }
   });
 });
 
 async function start() {
   const missing = assertConfig();
+
   if (missing.length) {
-    console.warn('⚠️  Ontbrekende env vars:', missing.join(', '));
+    console.warn('⚠️ Ontbrekende env vars:', missing.join(', '));
     console.warn('Vul .env in. Server start toch voor dev-admin.');
   }
 
