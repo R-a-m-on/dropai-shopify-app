@@ -50,13 +50,13 @@ app.use('/auth', authRoutes);
 app.use('/api/auth', authRoutes);
 
 // Billing
+app.use('/api/dev-admin', devAdminRoutes);
+app.use('/api', apiRoutes);
 app.use('/billing', billingRoutes);
 
 // API
-app.use('/api', apiRoutes);
 
 // Dev admin
-app.use('/api/dev-admin', devAdminRoutes);
 app.use('/dev-admin', express.static(path.join(rootDir, 'dev-admin')));
 
 // Embedded web frontend
