@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DropAI Dev Admin</title>
+  <style>
+    :root{--bg:#0b1220;--card:#151f35;--line:#24314f;--text:#eef3ff;--muted:#9fb0d0;--lime:#b7f36a;--bad:#ff8b8b}
+    *{box-sizing:border-box} body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--text)}
+    .wrap{max-width:1200px;margin:0 auto;padding:28px} h1{margin:0 0 6px} p{color:var(--muted)}
+    .grid{display:grid;gap:16px} .g4{grid-template-columns:repeat(4,minmax(0,1fr))} .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+    .stat{font-size:30px;font-weight:800;margin-top:8px} .muted{color:var(--muted)}
+    label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+    input,select,textarea{width:100%;padding:12px 14px;border-radius:10px;border:1px solid #2a3a5f;background:#0f1830;color:var(--text);font:inherit}
+    textarea{min-height:90px}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .btn{background:var(--lime);color:#13210a;border:0;padding:11px 16px;border-radius:10px;font-weight:700;cursor:pointer}
+    .btn-ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+    table{width:100%;border-collapse:collapse} th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;font-size:13px;vertical-align:top}
+    th{color:var(--muted);font-size:12px;text-transform:uppercase}
+    .pill{display:inline-block;padding:4px 10px;border-radius:999px;background:#1a2642;font-size:12px}
+    .ok{background:#183126;color:#9de7bd} .warn{background:#332915;color:#ffd58a}
+    .hidden{display:none} .msg{margin-top:10px;font-size:14px}
+    .login{max-width:420px;margin:80px auto}
+    @media(max-width:900px){.g4,.g2{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div id="loginView" class="card login">
+      <h1>DropAI Dev Admin</h1>
+      <p>Log in met je <code>DEV_ADMIN_PASSWORD</code> uit .env</p>
+      <div style="margin-top:16px">
+        <label>Wachtwoord</label>
+        <input id="password" type="password" placeholder="Admin wachtwoord">
+      </div>
+      <div class="row" style="margin-top:16px">
+        <button class="btn" id="loginBtn">Inloggen</button>
+      </div>
+      <div id="loginMsg" class="msg"></div>
+    </div>
+
+    <div id="appView" class="hidden">
+      <div class="row" style="justify-content:space-between;align-items:flex-start;margin-bottom:20px">
+        <div>
+          <h1>DropAI Dev Admin</h1>
+          <p>Beheer gebruikers, omzet, payout, plannen en app-instellingen.</p>
+        </div>
+        <div class="row">
+          <button class="btn btn-ghost" id="refreshBtn">Vernieuwen</button>
+          <button class="btn btn-ghost" id="logoutBtn">Uitloggen</button>
+        </div>
+      </div>
+
+      <div class="grid g4" id="statsGrid">
+        <div class="card"><div class="muted">Totaal shops</div><div class="stat" id="sShops">-</div></div>
+        <div class="card"><div class="muted">Actieve shops</div><div class="stat" id="sActive">-</div></div>
+        <div class="card"><div class="muted">Producten (pushed)</div><div class="stat" id="sProducts">-</div></div>
+        <div class="card"><div class="muted">MRR (schatting)</div><div class="stat" id="sMrr">-</div></div>
+      </div>
+
+      <div class="grid g2" style="margin-top:16px">
+        <div class="card">
+          <h2 style="margin:0 0 14px">App instellingen</h2>
+          <div class="grid" style="gap:12px">
+            <div><label>App naam</label><input id="appName"></div>
+            <div><label>Versienaam</label><input id="versionName"></div>
+            <div><label>App URL</label><input id="appUrl" placeholder="https://..."></div>
+            <div><label>Support e-mail</label><input id="supportEmail" placeholder="hello@..."></div>
+            <div class="row">
+              <label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="embedded" style="width:auto"> Embedded in Shopify admin</label>
+            </div>
+            <div class="row">
+              <label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="billingEnabled" style="width:auto"> Billing ingeschakeld</label>
+            </div>
+            <div class="row">
+              <label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="forceFreeMode" style="width:auto"> Forceer GRATIS modus (alles gratis)</label>
+            </div>
+            <div class="row">
+              <label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="aiEnabled" style="width:auto"> AI ingeschakeld</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 style="margin:0 0 14px">Plannen & prijzen</h2>
+          <div class="grid g2" style="gap:12px">
+            <div><label>Pro prijs / maand</label><input id="proPrice" type="number" step="0.01"></div>
+            <div><label>Business prijs / maand</label><input id="businessPrice" type="number" step="0.01"></div>
+            <div><label>Valuta</label><input id="currency" value="EUR"></div>
+            <div><label>Trial dagen</label><input id="trialDays" type="number" step="1"></div>
+            <div><label>Max imports (Free)</label><input id="maxImportsFree" type="number"></div>
+            <div><label>Max imports (Pro)</label><input id="maxImportsPro" type="number"></div>
+            <div><label>Max imports (Business)</label><input id="maxImportsBusiness" type="number"></div>
+          </div>
+          <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+          <h3 style="margin:0 0 10px">Payout (waar geld naartoe gaat)</h3>
+          <div class="grid" style="gap:12px">
+            <div><label>Payout provider</label>
+              <select id="payoutProvider"><option value="paypal">PayPal</option><option value="stripe">Stripe</option><option value="bank">Bank</option></select>
+            </div>
+            <div><label>PayPal e-mail (payout)</label><input id="payoutPaypalEmail" placeholder="jij@paypal.com"></div>
+            <div><label>Stripe account ID</label><input id="payoutStripeAccount" placeholder="acct_..."></div>
+            <div><label>Bank info (optioneel)</label><textarea id="payoutBankInfo" placeholder="IBAN / naam / notities"></textarea></div>
+          </div>
+          <div class="row" style="margin-top:16px">
+            <button class="btn" id="saveConfigBtn">Instellingen opslaan</button>
+          </div>
+          <div id="configMsg" class="msg"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h2 style="margin:0 0 14px">Geïnstalleerde shops / gebruikers</h2>
+        <div style="overflow:auto">
+          <table>
+            <thead><tr><th>Shop</th><th>Plan</th><th>Billing</th><th>Actief</th><th>Geïnstalleerd</th><th>Actie</th></tr></thead>
+            <tbody id="shopsBody"><tr><td colspan="6" class="muted">Laden...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h2 style="margin:0 0 14px">Shopify app-velden (copy-paste)</h2>
+        <p class="muted">Gebruik deze waarden in de Shopify Partner Dashboard bij het aanmaken van de app.</p>
+        <div style="overflow:auto">
+          <table>
+            <tbody id="shopifyFields"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let config = {};
+
+async function api(path, opts={}) {
+  const res = await fetch(path, { headers: {'Content-Type':'application/json'}, ...opts, body: opts.body ? JSON.stringify(opts.body) : undefined });
+  const data = await res.json().catch(()=>({}));
+  if (!res.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+
+async function login() {
+  $('loginMsg').textContent = '';
+  try {
+    await api('/api/dev-admin/login', { method:'POST', body:{ password: $('password').value } });
+    $('loginView').classList.add('hidden');
+    $('appView').classList.remove('hidden');
+    await loadAll();
+  } catch(e) { $('loginMsg').textContent = e.message; $('loginMsg').style.color = '#ff9b9b'; }
+}
+
+async function logout() {
+  await api('/api/dev-admin/logout', { method:'POST' });
+  location.reload();
+}
+
+async function loadAll() {
+  await Promise.all([loadStats(), loadConfig(), loadShops()]);
+}
+
+async function loadStats() {
+  const d = await api('/api/dev-admin/stats');
+  $('sShops').textContent = d.stats.shopCount;
+  $('sActive').textContent = d.stats.activeShops;
+  $('sProducts').textContent = `${d.stats.productCount} (${d.stats.pushedCount})`;
+  $('sMrr').textContent = `€${Number(d.stats.mrr||0).toFixed(2)}`;
+}
+
+async function loadConfig() {
+  const d = await api('/api/dev-admin/config');
+  config = d.config;
+  const map = ['appName','versionName','appUrl','supportEmail','proPrice','businessPrice','currency','trialDays','maxImportsFree','maxImportsPro','maxImportsBusiness','payoutProvider','payoutPaypalEmail','payoutStripeAccount','payoutBankInfo'];
+  map.forEach(k => { if ($(k)) $(k).value = config[k] ?? ''; });
+  ['embedded','billingEnabled','forceFreeMode','aiEnabled'].forEach(k => { if ($(k)) $(k).checked = !!config[k]; });
+  renderShopifyFields();
+}
+
+function renderShopifyFields() {
+  const base = ($('appUrl').value || 'https://JOUW-DOMEIN.COM').replace(/\/$/,'');
+  const rows = [
+    ['App-naam', $('appName').value || 'DropAI'],
+    ['Versienaam', $('versionName').value || '1.0.0'],
+    ['App-URL', base + '/'],
+    ['App in het Shopify-beheercentrum gebruiken (embedded)', $('embedded').checked ? 'Ja' : 'Nee'],
+    ['Toegestane omleidings-URL(s)', [base + '/auth/callback', base + '/auth/shopify/callback', base + '/api/auth/callback'].join('\n')],
+    ['API-toegang (scopes)', 'read_products,write_products,read_orders,write_orders,read_inventory,write_inventory,read_fulfillments,write_fulfillments'],
+    ['Webhooks (API versie)', '2026-01 (of jouw stable versie)'],
+    ['Webhook endpoints', [base + '/webhooks/orders-create', base + '/webhooks/app-uninstalled', base + '/webhooks/gdpr/customers-data-request', base + '/webhooks/gdpr/customers-redact', base + '/webhooks/gdpr/shop-redact'].join('\n')],
+  ];
+  $('shopifyFields').innerHTML = rows.map(([k,v]) => `<tr><th style="width:280px">${k}</th><td><pre style="white-space:pre-wrap;margin:0;font:inherit;color:#dbe7ff">${escapeHtml(v)}</pre></td></tr>`).join('');
+}
+function escapeHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+async function saveConfig() {
+  $('configMsg').textContent = '';
+  const body = {
+    appName: $('appName').value,
+    versionName: $('versionName').value,
+    appUrl: $('appUrl').value,
+    supportEmail: $('supportEmail').value,
+    embedded: $('embedded').checked,
+    billingEnabled: $('billingEnabled').checked,
+    forceFreeMode: $('forceFreeMode').checked,
+    aiEnabled: $('aiEnabled').checked,
+    proPrice: parseFloat($('proPrice').value || '0'),
+    businessPrice: parseFloat($('businessPrice').value || '0'),
+    currency: $('currency').value || 'EUR',
+    trialDays: parseInt($('trialDays').value || '0', 10),
+    maxImportsFree: parseInt($('maxImportsFree').value || '0', 10),
+    maxImportsPro: parseInt($('maxImportsPro').value || '0', 10),
+    maxImportsBusiness: parseInt($('maxImportsBusiness').value || '0', 10),
+    payoutProvider: $('payoutProvider').value,
+    payoutPaypalEmail: $('payoutPaypalEmail').value,
+    payoutStripeAccount: $('payoutStripeAccount').value,
+    payoutBankInfo: $('payoutBankInfo').value,
+  };
+  try {
+    await api('/api/dev-admin/config', { method:'POST', body });
+    $('configMsg').textContent = '✅ Opgeslagen.';
+    $('configMsg').style.color = '#9de7bd';
+    await loadConfig();
+  } catch(e) {
+    $('configMsg').textContent = e.message;
+    $('configMsg').style.color = '#ff9b9b';
+  }
+}
+
+async function loadShops() {
+  const d = await api('/api/dev-admin/shops');
+  const rows = (d.shops || []).map(s => `
+    <tr>
+      <td>${escapeHtml(s.shopDomain)}</td>
+      <td><span class="pill">${escapeHtml(s.plan || 'free')}</span></td>
+      <td>${escapeHtml(s.billingStatus || 'none')}</td>
+      <td>${s.isActive ? '<span class="pill ok">ja</span>' : '<span class="pill warn">nee</span>'}</td>
+      <td>${s.installedAt ? new Date(s.installedAt).toLocaleString() : '-'}</td>
+      <td class="row">
+        <button class="btn btn-ghost" onclick="setPlan('${s.shopDomain}','free')">Free</button>
+        <button class="btn btn-ghost" onclick="setPlan('${s.shopDomain}','pro')">Pro</button>
+        <button class="btn btn-ghost" onclick="setPlan('${s.shopDomain}','business')">Business</button>
+      </td>
+    </tr>`).join('');
+  $('shopsBody').innerHTML = rows || '<tr><td colspan="6" class="muted">Nog geen shops geïnstalleerd.</td></tr>';
+}
+
+async function setPlan(shopDomain, plan) {
+  await api(`/api/dev-admin/shops/${encodeURIComponent(shopDomain)}/plan`, { method:'POST', body:{ plan } });
+  await loadAll();
+}
+
+$('loginBtn').addEventListener('click', login);
+$('logoutBtn').addEventListener('click', logout);
+$('refreshBtn').addEventListener('click', loadAll);
+$('saveConfigBtn').addEventListener('click', saveConfig);
+$('password').addEventListener('keydown', (e)=>{ if(e.key==='Enter') login(); });
+
+(async () => {
+  try {
+    await api('/api/dev-admin/me');
+    $('loginView').classList.add('hidden');
+    $('appView').classList.remove('hidden');
+    await loadAll();
+  } catch {}
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Shop {
+  id              String   @id @default(cuid())
+  shopDomain      String   @unique
+  accessToken     String?
+  scope           String?
+  installedAt     DateTime @default(now())
+  uninstalledAt   DateTime?
+  isActive        Boolean  @default(true)
+  plan            String   @default("free") // free, pro, business
+  billingId       String?
+  billingStatus   String?  @default("none") // none, pending, active, cancelled
+  aiProvider      String?  @default("openai")
+  aiApiKey        String?
+  aiModel         String?  @default("gpt-4o-mini")
+  aiBaseUrl       String?  @default("https://api.openai.com/v1")
+  settingsJson    String?  @default("{}")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  importedProducts ImportedProduct[]
+  orders           OrderMap[]
+  supplierLinks    SupplierLink[]
+  usageLogs        UsageLog[]
+}
+
+model ImportedProduct {
+  id               String   @id @default(cuid())
+  shopId           String
+  shop             Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  source           String   // aliexpress, cj, bigbuy, spocket, generic, url
+  sourceProductId  String?
+  sourceUrl        String?
+  title            String
+  description      String?
+  price            Float?
+  compareAtPrice   Float?
+  currency         String?  @default("EUR")
+  imagesJson       String?  @default("[]")
+  variantsJson     String?  @default("[]")
+  tags             String?
+  supplierName     String?
+  shippingInfo     String?
+  rawJson          String?
+  status           String   @default("draft") // draft, pushed, error
+  shopifyProductId String?
+  shopifyHandle    String?
+  pushedAt         DateTime?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([shopId])
+  @@index([source])
+}
+
+model SupplierLink {
+  id              String   @id @default(cuid())
+  shopId          String
+  shop            Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  supplier        String   // aliexpress, cj, bigbuy, spocket, generic
+  name            String?
+  apiKey          String?
+  apiSecret       String?
+  accessToken     String?
+  extraJson       String?  @default("{}")
+  enabled         Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([shopId, supplier])
+  @@index([shopId])
+}
+
+model OrderMap {
+  id                 String   @id @default(cuid())
+  shopId             String
+  shop               Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  shopifyOrderId     String
+  shopifyOrderName   String?
+  supplier           String?
+  supplierOrderId    String?
+  status             String   @default("pending") // pending, ordered, shipped, fulfilled, cancelled, error
+  trackingNumber     String?
+  trackingUrl        String?
+  carrier            String?
+  customerName       String?
+  totalPrice         Float?
+  currency           String?  @default("EUR")
+  lineItemsJson      String?  @default("[]")
+  shippingAddressJson String? @default("{}")
+  notes              String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([shopId])
+  @@index([shopifyOrderId])
+}
+
+model UsageLog {
+  id        String   @id @default(cuid())
+  shopId    String?
+  shop      Shop?    @relation(fields: [shopId], references: [id], onDelete: SetNull)
+  type      String   // install, uninstall, import, push, ai, order, billing
+  metaJson  String?  @default("{}")
+  createdAt DateTime @default(now())
+
+  @@index([shopId])
+  @@index([type])
+}
+
+model AppConfig {
+  id                    String   @id @default("global")
+  appName               String   @default("DropAI")
+  versionName           String   @default("1.0.0")
+  appUrl                String   @default("")
+  embedded              Boolean  @default(true)
+  billingEnabled        Boolean  @default(true)
+  forceFreeMode         Boolean  @default(false)
+  freePlanName          String   @default("Free")
+  proPlanName           String   @default("Pro")
+  businessPlanName      String   @default("Business")
+  proPrice              Float    @default(9.99)
+  businessPrice         Float    @default(29.99)
+  currency              String   @default("EUR")
+  trialDays             Int      @default(7)
+  maxImportsFree        Int      @default(50)
+  maxImportsPro         Int      @default(500)
+  maxImportsBusiness    Int      @default(5000)
+  aiEnabled             Boolean  @default(true)
+  payoutProvider        String   @default("paypal") // paypal, stripe, bank
+  payoutPaypalEmail     String?
+  payoutStripeAccount   String?
+  payoutBankInfo        String?
+  supportEmail          String?  @default("")
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+}
