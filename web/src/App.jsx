@@ -82,7 +82,7 @@ export default function App() {
         {loading && <div className="card">Laden...</div>}
         {error && <div className="card error-card">
           <strong>Let op:</strong> {error}
-          {shop && <div style={{marginTop:12}}><a className="btn" href={`/auth?shop=${encodeURIComponent(shop)}`}>Installeer / Verbind app</a></div>}
+          {shop && <div style={{marginTop:12}}><a className="btn" href={`/auth?shop=${encodeURIComponent(shop)}`} target="_top">Installeer / Verbind app</a></div>}
         </div>}
 
         {!loading && !error && (
